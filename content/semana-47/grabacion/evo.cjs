@@ -25,6 +25,11 @@ const BACKEND = process.env.EVO_CONVEX ?? "http://127.0.0.1:3210";
 const OUT = path.resolve(__dirname, "..");
 const PASSWORD = "VideoPrueba2026";
 const GOAL = "Quiero tomar más agua y caminar 20 minutos al día.";
+// Espera en la grabación entre la marca del rótulo y la primera subida de XP.
+// A 1,3× queda ~1,2 s en el video: el rótulo entra, termina su fundido (0,25 s)
+// y se lee al menos MARGEN_ROTULO_S antes de que se mueva el anillo.
+const RAW_ROTULO_A_XP_MS = 1600;
+const MARGEN_ROTULO_S = 0.5;
 
 /** Cliente con la llave de admin del backend local: llama a las mutaciones internas de prueba. */
 function adminClient() {
@@ -121,7 +126,7 @@ async function createTestAccount(email) {
     // rótulo y, ya con el rótulo en pantalla, la XP sube de 0 a 85.
     await p.waitForTimeout(500);
     mark("rotulo");
-    await p.waitForTimeout(900);
+    await p.waitForTimeout(RAW_ROTULO_A_XP_MS);
     mark("xp0");
     for (let xp = 5; xp <= 85; xp += 5) {
       await admin.mutation("zzVideoLocal:setTestXp", { email, totalXp: xp });
@@ -200,6 +205,11 @@ async function createTestAccount(email) {
     { png: chips.c5, from: at(4, B.nivel2), to: at(4, B.progreso) - 0.1 },
     { png: chips.c6, from: at(5, B.recompensa) - 0.2, to: at(5, b.seconds - 0.2) },
   ];
+  const rotuloLegible = at(4, B.rotulo) + 0.25;
+  const barraSube = at(4, B.xp0);
+  if (barraSube - rotuloLegible < MARGEN_ROTULO_S) {
+    throw new Error(`El rótulo se lee ${(barraSube - rotuloLegible).toFixed(2)} s antes de que suba el anillo; se pide ${MARGEN_ROTULO_S} s`);
+  }
   const out = path.join(OUT, "evo-mascota.mp4");
   S.compose({ segments: segs, overlays, close: { png: close, seconds: 3.2 }, out });
   S.frame(out, 1.6, path.join(OUT, "frames", "evo-mascota.png"));
