@@ -29,7 +29,7 @@ async function grabar(page, work, name, script) {
   let n = 0;
   const r = await S.record(page, path.join(work, `pg-${name}.mp4`), async (p, mark) => {
     const tap = async (loc, pause) => { await loc.scrollIntoViewIfNeeded().catch(() => {}); mark(`tap${n++}`); await S.tap(p, loc, { pause }); };
-    await script(p, tap, mark);
+    await script(p, tap, mark, () => n++);
   });
   r.taps = Object.keys(r.marks).filter((k) => k.startsWith("tap")).sort((a, b) => +a.slice(3) - +b.slice(3)).map((k) => r.marks[k]);
   return r;
@@ -107,15 +107,20 @@ async function grabarTodo(work) {
       await scrollTo(p, yGal - 70, 1300);
       await p.waitForTimeout(1300);
     });
-    clips.confirma = await grabar(page, work, "confirma", async (p, tap) => {
+    clips.confirma = await grabar(page, work, "confirma", async (p, tap, mark, next) => {
       await scrollTo(p, yConf - 90, 1300);
       await p.waitForTimeout(500);
       await tap(p.getByText("SÍ ASISTIRÉ", { exact: true }).first(), 500);
       await tap(p.locator("input").first(), 200);
       await p.keyboard.type("Familia Martínez", { delay: 45 });
       await p.waitForTimeout(300);
-      await tap(p.locator("select").first(), 200);
-      await p.locator("select").first().selectOption({ index: 1 });
+      // Un clic en <select> abre el selector nativo y no regresa: se marca el toque y se elige con selectOption.
+      const sel = p.locator("select").first();
+      const box = await sel.boundingBox();
+      mark(`tap${next()}`);
+      await p.evaluate(({ x, y }) => window.__tapAt?.(x, y), { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      await p.waitForTimeout(120);
+      await sel.selectOption({ index: 1 });
       await p.evaluate(() => document.activeElement?.blur());
       await p.waitForTimeout(1600);
     });
