@@ -110,7 +110,7 @@ async function grabarTodo(work) {
     clips.confirma = await grabar(page, work, "confirma", async (p, tap, mark, next) => {
       await scrollTo(p, yConf - 90, 1300);
       await p.waitForTimeout(500);
-      await tap(p.getByText("SÍ ASISTIRÉ", { exact: true }).first(), 500);
+      await tap(p.getByRole("button", { name: /s[íi] asistir/i }).first(), 500);
       await tap(p.locator("input").first(), 200);
       await p.keyboard.type("Familia Martínez", { delay: 45 });
       await p.waitForTimeout(300);
